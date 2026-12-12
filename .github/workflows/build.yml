@@ -1,0 +1,250 @@
+name: Build iPad IPA
+
+# 流程：
+#   1) ubuntu：拉上游工程 -> 打触屏补丁 -> Unity（Docker）导出 Xcode 工程
+#   2) macos ：xcodebuild 编译成「未签名」IPA，下载后用自签工具签名安装
+#
+# 需要在仓库 Settings > Secrets and variables > Actions 里添加：
+#   UNITY_EMAIL     Unity 账号邮箱（必填）
+#   UNITY_PASSWORD  Unity 账号密码（必填；建议只含字母数字，特殊字符可能导致激活失败）
+#   UNITY_LICENSE   .ulf 许可证文件的全部内容（可选，仅当账号在线激活失败时再加）
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "README.md"
+
+permissions:
+  contents: read
+
+env:
+  UPSTREAM_REPO: https://github.com/the-palo/open-shapes-and-beats.git
+  # 已验证补丁能干净打上的上游提交。上游更新后如需跟进，改这个 SHA 并确认 apply_patch.py 不报错
+  UPSTREAM_SHA: b8e42fdba4ece81c9041349a493f07c7302fdef6
+
+jobs:
+  unity:
+    name: Unity export Xcode project
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      # Unity 的 Docker 镜像很大，先腾出磁盘空间
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: false
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: false
+          docker-images: false
+          swap-storage: true
+
+      - name: Fetch upstream project (pinned)
+        run: |
+          set -e
+          mkdir game
+          cd game
+          git init -q
+          git remote add origin "$UPSTREAM_REPO"
+          git fetch -q --depth 1 origin "$UPSTREAM_SHA"
+          git checkout -q FETCH_HEAD
+          cd ..
+          rm -rf game/.git
+          cat game/ProjectSettings/ProjectVersion.txt
+
+      - name: Apply iOS touch patch
+        run: python3 apply_patch.py game
+
+      # CI 用的构建入口：复用 OSB_iOSBuild 里的 PlayerSettings（iPad、横屏、IL2CPP、Metal、Bundle ID）
+      # 不用菜单方法，因为它会弹对话框，批处理模式下跑不了
+      - name: Add CI build entry
+        run: |
+          cat > game/Assets/Editor/OSB_CIBuild.cs <<'EOF'
+          #if UNITY_EDITOR
+          using System;
+          using System.Linq;
+          using System.Reflection;
+          using UnityEditor;
+          using UnityEditor.Build.Reporting;
+          using UnityEngine;
+
+          public static class OSB_CIBuild
+          {
+              public static void BuildiOS()
+              {
+                  try
+                  {
+                      var apply = typeof(OSB_iOSBuild).GetMethod(
+                          "ApplyPlayerSettings", BindingFlags.NonPublic | BindingFlags.Static);
+                      if (apply == null)
+                      {
+                          Debug.LogError("[OSB-CI] 找不到 OSB_iOSBuild.ApplyPlayerSettings");
+                          EditorApplication.Exit(2);
+                          return;
+                      }
+                      apply.Invoke(null, null);
+
+                      string outDir = GetArg("-customBuildPath");
+                      if (string.IsNullOrEmpty(outDir)) outDir = "build/iOS";
+
+                      string[] scenes = EditorBuildSettings.scenes
+                          .Where(s => s.enabled).Select(s => s.path).ToArray();
+                      if (scenes.Length == 0)
+                      {
+                          Debug.LogError("[OSB-CI] Build Settings 里没有启用任何场景");
+                          EditorApplication.Exit(3);
+                          return;
+                      }
+
+                      Debug.Log("[OSB-CI] 输出目录：" + outDir + "；场景数：" + scenes.Length);
+
+                      var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                      {
+                          scenes = scenes,
+                          locationPathName = outDir,
+                          target = BuildTarget.iOS,
+                          options = BuildOptions.None
+                      });
+
+                      bool ok = report.summary.result == BuildResult.Succeeded;
+                      Debug.Log("[OSB-CI] 构建结果：" + report.summary.result);
+                      EditorApplication.Exit(ok ? 0 : 1);
+                  }
+                  catch (Exception e)
+                  {
+                      Debug.LogError("[OSB-CI] 异常：" + e);
+                      EditorApplication.Exit(4);
+                  }
+              }
+
+              static string GetArg(string name)
+              {
+                  var args = Environment.GetCommandLineArgs();
+                  for (int i = 0; i < args.Length - 1; i++)
+                  {
+                      if (args[i] == name) return args[i + 1];
+                  }
+                  return null;
+              }
+          }
+          #endif
+          EOF
+
+      - name: Cache Unity Library
+        uses: actions/cache@v4
+        with:
+          path: game/Library
+          key: Library-iOS-${{ env.UPSTREAM_SHA }}-${{ hashFiles('apply_patch.py', 'Assets/**') }}
+          restore-keys: |
+            Library-iOS-${{ env.UPSTREAM_SHA }}-
+            Library-iOS-
+
+      - name: Build iOS (export Xcode project)
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        with:
+          projectPath: game
+          targetPlatform: iOS
+          buildMethod: OSB_CIBuild.BuildiOS
+          buildsPath: build
+          buildName: ios
+          versioning: None
+          allowDirtyBuild: true
+
+      # 用 tar 打包，保留 Xcode 工程里脚本的可执行权限（upload-artifact 会丢权限）
+      - name: Pack Xcode project
+        run: |
+          set -e
+          PROJ=$(sudo find "$GITHUB_WORKSPACE" -maxdepth 7 -name "Unity-iPhone.xcodeproj" -not -path "*/Library/*" | head -1)
+          if [ -z "$PROJ" ]; then
+            echo "没有找到 Unity-iPhone.xcodeproj，目录结构如下："
+            sudo find "$GITHUB_WORKSPACE/build" -maxdepth 4 | head -50 || true
+            exit 1
+          fi
+          DIR=$(dirname "$PROJ")
+          echo "Xcode 工程目录：$DIR"
+          sudo tar -czf "$RUNNER_TEMP/ios-xcode.tar.gz" -C "$DIR" .
+          sudo chown "$USER" "$RUNNER_TEMP/ios-xcode.tar.gz"
+          ls -lh "$RUNNER_TEMP/ios-xcode.tar.gz"
+
+      - name: Upload Xcode project
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-xcode-project
+          path: ${{ runner.temp }}/ios-xcode.tar.gz
+          compression-level: 0
+          retention-days: 3
+
+  ipa:
+    name: Compile unsigned IPA
+    needs: unity
+    runs-on: macos-15
+    timeout-minutes: 120
+    steps:
+      - name: Download Xcode project
+        uses: actions/download-artifact@v4
+        with:
+          name: ios-xcode-project
+          path: ${{ runner.temp }}/dl
+
+      # Unity 6000.0 配 Xcode 16 最稳，避免用到太新的默认 Xcode
+      - name: Select Xcode
+        run: |
+          for v in 16.4 16.3 16.2 16.1 16.0; do
+            if [ -d "/Applications/Xcode_${v}.app" ]; then
+              sudo xcode-select -s "/Applications/Xcode_${v}.app/Contents/Developer"
+              break
+            fi
+          done
+          xcodebuild -version
+
+      - name: Extract
+        run: |
+          set -e
+          mkdir -p "$HOME/xcode"
+          tar -xzf "$RUNNER_TEMP/dl/ios-xcode.tar.gz" -C "$HOME/xcode"
+          find "$HOME/xcode" -name "*.sh" -exec chmod +x {} \;
+          find "$HOME/xcode" -iname "MapFileParser*" -exec chmod +x {} \; || true
+          ls "$HOME/xcode"
+
+      - name: Build (unsigned)
+        run: |
+          set -o pipefail
+          cd "$HOME/xcode"
+          xcodebuild -project Unity-iPhone.xcodeproj -scheme Unity-iPhone \
+            -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$HOME/dd" \
+            -quiet \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            ENABLE_BITCODE=NO
+
+      - name: Package IPA
+        run: |
+          set -e
+          APP=$(find "$HOME/dd/Build/Products/Release-iphoneos" -maxdepth 1 -name "*.app" | head -1)
+          if [ -z "$APP" ]; then
+            echo "没有找到 .app，产物目录："
+            ls -R "$HOME/dd/Build/Products" | head -40
+            exit 1
+          fi
+          echo "App：$APP"
+          mkdir -p "$HOME/out/Payload"
+          cp -R "$APP" "$HOME/out/Payload/OpenShapesAndBeats.app"
+          cd "$HOME/out"
+          zip -qry OpenShapesAndBeats.ipa Payload
+          ls -lh OpenShapesAndBeats.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenShapesAndBeats-ipa
+          path: /Users/runner/out/OpenShapesAndBeats.ipa
+          compression-level: 0
