@@ -60,6 +60,13 @@ jobs:
       - name: Apply iOS touch patch
         run: python3 apply_patch.py game
 
+      # 上游脚本里多了一行 Windows 专用的 using，iOS 上编译不过，构建前删掉
+      - name: Remove Windows-only using
+        run: |
+          sed -i '/using System\.Windows\.Forms;/d' game/Assets/Scripts/UI/Playlist/PlaylistSongContainer.cs
+          echo "仓库里还有哪些地方用到 Windows.Forms（仅供排查）："
+          grep -rn "System.Windows.Forms" game/Assets --include=*.cs || true
+
       # CI 用的构建入口：复用 OSB_iOSBuild 里的 PlayerSettings（iPad、横屏、IL2CPP、Metal、Bundle ID）
       # 不用菜单方法，因为它会弹对话框，批处理模式下跑不了
       - name: Add CI build entry
