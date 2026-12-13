@@ -27,7 +27,7 @@ env:
 jobs:
   unity:
     name: Unity export Xcode project
-    runs-on: macos-15-intel
+    runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
@@ -193,7 +193,7 @@ jobs:
   ipa:
     name: Compile unsigned IPA
     needs: unity
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 120
     steps:
       - name: Download Xcode project
