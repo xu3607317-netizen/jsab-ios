@@ -1,0 +1,64 @@
+name: Extract more
+on: workflow_dispatch
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch upstream project
+        run: |
+          set -e
+          mkdir game
+          cd game
+          git init -q
+          git remote add origin https://github.com/the-palo/open-shapes-and-beats.git
+          git fetch -q --depth 1 origin b8e42fdba4ece81c9041349a493f07c7302fdef6
+          git checkout -q FETCH_HEAD
+          rm -rf .git
+
+      - name: Collect
+        run: |
+          mkdir -p out
+          cd game
+          grep -rn "StandaloneFileBrowser" Assets --include=*.cs > ../out/sfb_usage.txt || true
+          find Assets/StandaloneFileBrowser Assets/Plugins -maxdepth 3 > ../out/plugins.txt || true
+          for f in \
+            Assets/Scripts/UI/ScreenMessages.cs \
+            Assets/Scripts/UI/MainMenuManager.cs \
+            Assets/Scripts/Level/LvlEditor/OSB_LevelEditorManager.cs \
+            Assets/Scripts/LevelFormat/ObzFormat.cs; do
+            cp "$f" ../out/ || true
+          done
+          find Assets/StandaloneFileBrowser -name "*.cs" -exec cp {} ../out/ \; || true
+          python3 - <<'PY'
+          import os, re
+          out = open('../out/full_text.txt', 'w', encoding='utf-8')
+          for root, _, files in os.walk('Assets'):
+              for fn in files:
+                  if not fn.endswith(('.unity', '.prefab', '.asset')):
+                      continue
+                  p = os.path.join(root, fn)
+                  lines = open(p, encoding='utf-8', errors='ignore').read().split('\n')
+                  i = 0
+                  while i < len(lines):
+                      m = re.match(r'^(\s*)(m_text|m_Text): ?(.*)$', lines[i])
+                      if m:
+                          ind = len(m.group(1))
+                          buf = [m.group(3)]
+                          j = i + 1
+                          while j < len(lines) and (lines[j].strip() == '' or len(lines[j]) - len(lines[j].lstrip()) > ind):
+                              buf.append(lines[j].strip())
+                              j += 1
+                          text = ' / '.join(x for x in buf if x)
+                          if re.search(r'[A-Za-z]{3,}', text):
+                              out.write(p + ': ' + text + '\n')
+                          i = j
+                          continue
+                      i += 1
+          PY
+          ls -la ../out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: more
+          path: out
