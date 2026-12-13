@@ -1,0 +1,181 @@
+# OS&B 汉化词表（格式：英文 => 中文）
+# 整句匹配不区分大小写，多个空格视为一个空格，\n 表示换行
+# 以 ~ 开头是片段替换规则，其中 · 代表一个空格
+# 想改译法，直接改等号右边的中文即可
+
+# ---------- 主菜单 ----------
+play => 开始游戏
+playlist => 歌单
+PLAYLIST => 歌单
+options => 设置
+level editor => 关卡编辑器
+Level Editor => 关卡编辑器
+exit => 退出
+welcome to os&b => 欢迎来到 OS&B
+change the way OS&B behaves => 调整 OS&B 的运行方式
+Now Playing => 正在播放
+Loading => 加载中
+Back => 返回
+Close => 关闭
+Cancel => 取消
+Error => 错误
+Warning => 警告
+Previous => 上一个
+Next => 下一个
+Random => 随机
+None => 无
+Hide => 隐藏
+Press any key to continue! => 按任意键继续！
+PRESS THE TRIANGLE TO START => 点击三角形开始
+NO SONGS! => 没有歌曲！
+LET'S GO! => 出发！
+START => 开始
+
+# 主菜单随机提示语
+Music. => 音乐。
+Turn up the volume!! => 把音量调大！！
+Your ears are welcome. => 欢迎你的耳朵。
+Are you going to stay on this menu? => 你打算一直待在这个菜单里吗？
+This never felt so alive. => 从没这么有活力过。
+Browsing... browsing... => 浏览中……浏览中……
+Stay awhile, won't you? => 多待一会儿吧？
+Flowey is coming. => Flowey 来了。
+Hi. This is called flavor. => 嗨，这叫调味文字。
+Will you play? Or make a level? => 是要玩一局，还是做个关卡？
+You're a cube. => 你是个方块。
+
+# ---------- 账号 / GameJolt ----------
+Username => 用户名
+username => 用户名
+Token => 令牌
+token => 令牌
+Show Token => 显示令牌
+SIGN IN => 登录
+Sign In => 登录
+sign in => 登录
+<b>sign in</b> => <b>登录</b>
+Sign Out => 退出登录
+Remember Me => 记住我
+Create Account => 创建账号
+See Trophies => 查看奖杯
+Could not sign in. => 无法登录。
+Check your credentials. => 请检查你的账号信息。
+~Signed·in·as· => 已登录为·
+~!·Did·it·break?·Sure·freaking·hope·not! => ！没出问题吧？但愿没有！
+
+# ---------- 选歌 / 难度 / 通关 ----------
+SELECT DIFFICULTY => 选择难度
+NORMAL => 普通
+ZEN MODE => 禅模式
+HARDCORE => 硬核
+TRACK NAME => 曲名
+Song Name => 歌曲名
+Artist => 曲师
+Level Author => 关卡作者
+by => 作者
+~charted·by· => 谱师：
+LEVEL COMPLETE => 关卡完成
+CONGRATS TO... => 恭喜……
+press [enter] to continue => 按 [enter] 继续
+~NUMBER·OF·RESPAWNS:· => 重生次数：
+MUST PREPARE! => 请做好准备！
+OH MY GOSH => 我的天哪
+I SAID MEOW => 我说了，喵
+Song Attribution => 歌曲署名
+Stop Playback => 停止播放
+x1.2 speed => 1.2 倍速
+
+# ---------- 设置 ----------
+Audio => 音频
+Video => 视频
+Gameplay => 游戏玩法
+Master => 主音量
+Music => 音乐
+SFX => 音效
+Resolution => 分辨率
+Fullscreen => 全屏
+Photosensitive Mode => 光敏模式
+Player Trail => 玩家拖尾
+Default => 默认
+Line => 线条
+The Shapes Trail => The Shapes 拖尾
+The Shapes Editor Trail => The Shapes 编辑器拖尾
+MODIFIERS => 游戏修改器
+<b>MODIFIERS</b> => <b>游戏修改器</b>
+
+# ---------- 关卡编辑器 ----------
+OS&B EDITOR => OS&B 编辑器
+New Level => 新建关卡
+Load Level => 载入关卡
+SAVE LEVEL => 保存关卡
+SAVE AS... => 另存为……
+EXPORT LEVEL => 导出关卡
+Export Level => 导出关卡
+IMPORT => 导入
+DELETE LEVEL => 删除关卡
+CLEAR => 清空
+Change Song => 更换歌曲
+Inventory => 对象库
++ Add Layer => + 添加图层
+Bind Key => 绑定按键
+SPRITE MANAGER => 精灵图管理
+Sprite Manager => 精灵图管理
+Sprite Name => 精灵图名称
+ADD SPRITE => 添加精灵图
+ADD NEW SPRITE => 添加新精灵图
+Duration => 持续时间
+OutroDuration => 结束动画时长
+Time => 时间
+Category => 类别
+XPos => X 坐标
+YPos => Y 坐标
+Size => 大小
+~PARAMS·FOR· => 参数：
+<b>PRESS ANY KEY</b>\nto bind the layer => <b>按任意键</b>\n绑定到此图层
+Press any key => 按任意键
+[click] enter   [esc] exit => [click] 进入   [esc] 退出
+[enter] continue   [esc] cancel => [enter] 继续   [esc] 取消
+[esc] accept => [esc] 确定
+
+# ---------- 弹窗 ----------
+NOTICE => 注意
+This level editor is still in beta! => 关卡编辑器仍处于测试阶段！
+Report any issues in GitHub. => 如有问题，请到 GitHub 反馈。
+SAVED! => 已保存！
+Saved level successfully! => 关卡保存成功！
+Finished export! => 导出完成！
+Finished sprite group! => 精灵图组已完成！
+New sprite group! => 新精灵图组！
+New layer! => 新图层！
+Open your playlist to see them. => 打开歌单即可查看。
+Deleted successfully! => 删除成功！
+Track Deletion Success => 歌曲已删除
+~Imported· => 已导入·
+~·level(s)! => ·个关卡！
+~Deleting· => 正在删除·
+~Exporting·to· => 正在导出到·
+~Loading· => 正在加载·
+~Music:· => 音乐：
+[enter] ok => [enter] 确定
+[enter] got it => [enter] 知道了
+[enter] fine => [enter] 好吧
+[enter] awh => [enter] 唉
+[enter] awh, got it => [enter] 唉，知道了
+[enter] continue => [enter] 继续
+[enter] yes   [esc] no => [enter] 是   [esc] 否
+[esc] no   [enter] yes => [esc] 否   [enter] 是
+[enter] yes  [esc] no => [enter] 是   [esc] 否
+[enter] yes please   [esc] wait no => [enter] 好的   [esc] 等等，不要
+[_<_ERROR WHILE LOADING AUDIO_>_]\nPlease contact Palo for more info. => [_<_音频加载出错_>_]\n详情请联系 Palo。
+[_<_ERROR WHILE LOADING SONG_>_]\nOne of your levels is either corrupt or not a level.\nCheck your levels directory! => [_<_歌曲加载出错_>_]\n你的某个关卡已损坏，或者根本不是关卡文件。\n请检查你的关卡目录！
+[_<_YOU SURE?_>_]\nEverything on this layer [_WILL_] be cleared!\nFor a very long time, I may add. => [_<_确定吗？_>_]\n这个图层上的所有内容[_都会_]被清空！\n而且是很长很长一段时间，我补充一句。
+[_<_HEY!_>_]\nYou need to select a song first! => [_<_喂！_>_]\n你得先选一首歌！
+[_<_COMING SOON_>_]\n\nWe're hard at work!\n<_(I think)_> => [_<_敬请期待_>_]\n\n我们正在努力开发中！\n<_（应该吧）_>
+[_<_INVALID OBJECT!_>_]\nSomething went wrong and a wrong type of object was given.\nSend Palo/GameSharp the Unity logs along with what you were doing.\nSorry bout this! => [_<_无效对象！_>_]\n出错了，收到了错误类型的对象。\n请把 Unity 日志和你当时的操作发给 Palo/GameSharp。\n抱歉！
+~[_<_INVALID·OBJECT!_>_]\nPlease·contact·Palo/GameSharp·to·report·this·error,·along·with·what·you·were·doing.\nObject·name:· => [_<_无效对象！_>_]\n请联系 Palo/GameSharp 反馈此错误，并说明你当时的操作。\n对象名称：
+
+# ---------- 其他 ----------
+Whoever's reading this! => 不管是谁在读这段话！
+Tester's Note => 测试者备注
+THIS BUILD'S NOTES => 本版本说明
+<b>! DISCLAIMER !</b> => <b>！免责声明！</b>
