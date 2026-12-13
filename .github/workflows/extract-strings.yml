@@ -1,0 +1,33 @@
+name: Extract strings
+on: workflow_dispatch
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch upstream project
+        run: |
+          set -e
+          mkdir game
+          cd game
+          git init -q
+          git remote add origin https://github.com/the-palo/open-shapes-and-beats.git
+          git fetch -q --depth 1 origin b8e42fdba4ece81c9041349a493f07c7302fdef6
+          git checkout -q FETCH_HEAD
+          rm -rf .git
+
+      - name: Collect text
+        run: |
+          mkdir out
+          cd game
+          cat Packages/manifest.json > ../out/manifest.txt || true
+          grep -rhoE "m_Text: .+" Assets --include=*.prefab --include=*.unity | sort | uniq -c | sort -rn > ../out/ui_text.txt || true
+          grep -rnoE '"[^"]*[A-Za-z]{3,}[^"]*"' Assets/Scripts --include=*.cs > ../out/code_strings.txt || true
+          grep -rlE "TMPro|TMP_Text|TextMeshPro" Assets --include=*.cs > ../out/tmp_files.txt || true
+          find Assets -iname "*.ttf" -o -iname "*.otf" -o -iname "*.asset" -path "*Font*" > ../out/fonts.txt || true
+          wc -l ../out/*.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: strings
+          path: out
