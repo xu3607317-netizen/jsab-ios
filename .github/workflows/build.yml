@@ -69,6 +69,14 @@ jobs:
 
       # CI 用的构建入口：复用 OSB_iOSBuild 里的 PlayerSettings（iPad、横屏、IL2CPP、Metal、Bundle ID）
       # 不用菜单方法，因为它会弹对话框，批处理模式下跑不了
+
+      - name: Add Chinese localization
+        run: |
+          set -e
+          mkdir -p game/Assets/Scripts/Common game/Assets/Resources
+          cp OSB_Localizer.cs game/Assets/Scripts/Common/OSB_Localizer.cs
+          cp zh_cn.txt game/Assets/Resources/OSB_zh_cn.txt
+      
       - name: Add CI build entry
         run: |
           cat > game/Assets/Editor/OSB_CIBuild.cs <<'EOF'
